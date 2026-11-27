@@ -1,0 +1,34 @@
+name: Deploy to WordPress.org
+
+# Pushing a tag such as 2.3.0 publishes that version on WordPress.org.
+on:
+  push:
+    tags:
+      - "*"
+
+jobs:
+  deploy:
+    name: Release on WordPress.org
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check that the tag, the plugin version and the stable tag match
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          HEADER=$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' jslinks.php | awk '{print $NF}' | tr -d '\r')
+          CONSTANT=$(grep -m1 "JSLINKS_VERSION'," jslinks.php | sed -E "s/.*'JSLINKS_VERSION',[[:space:]]*'([^']+)'.*/\1/")
+          STABLE=$(grep -m1 -i '^Stable tag:' readme.txt | awk '{print $NF}' | tr -d '\r')
+          echo "Tag: $TAG | Version header: $HEADER | JSLINKS_VERSION: $CONSTANT | Stable tag: $STABLE"
+          if [ "$TAG" != "$HEADER" ] || [ "$TAG" != "$CONSTANT" ] || [ "$TAG" != "$STABLE" ]; then
+            echo "::error::Versions do not match. Update jslinks.php (header + JSLINKS_VERSION) and the Stable tag in readme.txt before tagging."
+            exit 1
+          fi
+
+      - name: Deploy to WordPress.org SVN
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: js-links
+          VERSION: ${{ github.ref_name }}

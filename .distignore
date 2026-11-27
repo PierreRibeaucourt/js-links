@@ -1,0 +1,8 @@
+# Files kept in Git but not shipped to WordPress.org
+/.git
+/.github
+/.wordpress-org
+.gitignore
+.gitattributes
+.distignore
+README.md
