@@ -46,8 +46,8 @@ jQuery(function ($) {
 		if (HEX.test(couleur)) d.push('color:' + couleur + ' !important');
 		if (champ(zone, prefixe + 'bold').is(':checked'))   d.push('font-weight:bold !important');
 		if (champ(zone, prefixe + 'italic').is(':checked')) d.push('font-style:italic !important');
-		d.push('text-decoration:' + (champ(zone, prefixe + 'underline').is(':checked') ? 'underline' : 'none') + ' !important');
-		return d.join(';') + ';';
+		if (champ(zone, prefixe + 'underline').is(':checked')) d.push('text-decoration:underline !important');
+		return d.length ? d.join(';') + ';' : '';
 	}
 	function cssLibre(zone, cle) {
 		return String(champ(zone, cle).val() || '').replace(/[<>]/g, '').trim();

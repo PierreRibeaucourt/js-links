@@ -3,7 +3,7 @@ Contributors: pierreseo
 Tags: seo, links, obfuscation, internal-linking, accessibility
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 2.2.1
+Stable tag: 2.2.2
 Requires PHP: 7.4
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,10 @@ Obfuscated links are briefly hidden while the script prepares them. If the scrip
 
 == Changelog ==
 
+= 2.2.2 =
+* Fixed: with "Customize" selected, a custom CSS field left empty was saved as `display:none`, which hid the obfuscated links of that area (bug present since 2.0.0). Values affected by this bug are cleaned up automatically on update.
+* Changed: with "Customize" selected, whatever you leave empty now keeps your theme style, exactly as with "Keep theme style". Only the settings you fill in are applied. An unticked "Underline" no longer forces `text-decoration: none`: to remove an underline, add `text-decoration: none` in the custom CSS.
+
 = 2.2.1 =
 * Fixed: page exclusions set with `rel="jsl-exclude:/"` or with the `jsl-exclude()` class on the link itself were ignored on the server, so the link stayed obfuscated on excluded pages (bug present since 2.0.0).
 * Fixed: on an excluded page, the `[jslink]` shortcode now outputs a real link that search engines can see.
@@ -156,6 +160,9 @@ Obfuscated links are briefly hidden while the script prepares them. If the scrip
 ---
 
 == Upgrade Notice ==
+
+= 2.2.2 =
+Fixes obfuscated links hidden by an empty custom CSS field. With "Customize", empty settings now keep your theme style: check the underline of your links after updating.
 
 = 2.2.1 =
 Fixes page exclusions set with the rel attribute or a class on the link: excluded pages now show a real link again.

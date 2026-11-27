@@ -5,7 +5,7 @@
  * Description:       Hide selected links from crawlers while keeping them clickable. Lightweight and SEO-safe.
  * Author:            Pierre Ribeaucourt
  * Author URI:        https://ribeaucourt.fr
- * Version:           2.2.1
+ * Version:           2.2.2
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Text Domain:       js-links
@@ -15,7 +15,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'JSLINKS_VERSION', '2.2.1' );
+define( 'JSLINKS_VERSION', '2.2.2' );
 
 /*--------------------------------------------------------------
 # Helpers
@@ -93,11 +93,36 @@ function jl_is_excluded( $list ) {
 	return false;
 }
 
+/** CSS sur mesure : seules les déclarations admises par WordPress sont gardées. Un champ vide reste vide. */
 function jl_sanitize_css_snippet( $css ) {
-	$css_a_tester = 'display:none;' . str_replace( array( '<', '>' ), '', (string) $css );
-	$css_securise = safecss_filter_attr( $css_a_tester );
-	return str_replace( 'display:none;', '', $css_securise );
+	$css = trim( str_replace( array( '<', '>' ), '', (string) $css ) );
+	return '' === $css ? '' : safecss_filter_attr( $css );
 }
+
+/**
+ * Mise à jour 2.2.2 : avant, un CSS sur mesure laissé vide était enregistré « display:none »,
+ * ce qui masquait les liens obfusqués de la zone en mode Personnaliser. On vide ces valeurs, une fois.
+ */
+function jl_upgrade() {
+	if ( version_compare( (string) get_option( 'jslinks_version', '0' ), '2.2.2', '>=' ) ) {
+		return;
+	}
+	$opt = get_option( 'jslinks_options' );
+	if ( is_array( $opt ) ) {
+		$nettoye = false;
+		foreach ( $opt as $cle => $valeur ) {
+			if ( preg_match( '/_expert_(?:base|hover)_css$/', $cle ) && is_string( $valeur ) && 'display:none' === trim( $valeur ) ) {
+				$opt[ $cle ] = '';
+				$nettoye     = true;
+			}
+		}
+		if ( $nettoye ) {
+			update_option( 'jslinks_options', $opt );
+		}
+	}
+	update_option( 'jslinks_version', JSLINKS_VERSION );
+}
+add_action( 'init', 'jl_upgrade' );
 
 function jl_extract_exclude_from_class( $class_str ) {
 	if ( preg_match( '/jsl-exclude\(\s*([^)]+)\s*\)/i', (string) $class_str, $m ) ) {
@@ -309,8 +334,11 @@ function jl_custom_css( $opt ) {
 			}
 			if ( ! empty( $opt[ $zslug . '_' . $prefix . 'bold' ] ) )   { $decls[] = 'font-weight:bold !important'; }
 			if ( ! empty( $opt[ $zslug . '_' . $prefix . 'italic' ] ) ) { $decls[] = 'font-style:italic !important'; }
-			$decls[] = 'text-decoration:' . ( ! empty( $opt[ $zslug . '_' . $prefix . 'underline' ] ) ? 'underline' : 'none' ) . ' !important';
-			$css    .= $selector . '{' . implode( ';', $decls ) . ';}';
+			if ( ! empty( $opt[ $zslug . '_' . $prefix . 'underline' ] ) ) { $decls[] = 'text-decoration:underline !important'; }
+			// Rien de réglé : aucune règle, le lien garde le style du thème (comme « Ne rien changer »).
+			if ( $decls ) {
+				$css .= $selector . '{' . implode( ';', $decls ) . ';}';
+			}
 		}
 
 		$eb = $opt[ $zslug . '_expert_base_css' ] ?? '';
@@ -588,7 +616,7 @@ function jl_options_page_html() {
 						<input type="radio" name="jslinks_options[enable_custom]" value="1" <?php checked( $on ); ?> />
 						<span>
 							<strong><?php esc_html_e( 'Personnaliser', 'js-links' ); ?></strong>
-							<?php esc_html_e( 'Choisissez leur couleur et leur style, zone par zone.', 'js-links' ); ?>
+							<?php esc_html_e( 'Choisissez leur couleur et leur style, zone par zone. Ce que vous laissez vide garde le style de votre thème.', 'js-links' ); ?>
 						</span>
 					</label>
 				</fieldset>
