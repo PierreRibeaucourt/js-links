@@ -3,7 +3,7 @@ Contributors: pierreseo
 Tags: seo, links, obfuscation, internal-linking, accessibility
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 Requires PHP: 7.4
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -36,7 +36,7 @@ JS Links removes the `href` entirely and hides the destination — Google can’
 ✅ **Safe and compliant**
 JS Links follows WordPress coding standards and includes:
 - URL sanitization (`esc_url_raw()`)
-- Output escaping (`esc_attr()`, `wp_kses_post()`)
+- Output escaping (`esc_attr()`, `esc_url()`, `esc_html()`)
 - CSS filtering (`safecss_filter_attr()`)
 - Protection against reverse tabnabbing (`noopener noreferrer`)
 
@@ -119,6 +119,10 @@ Obfuscated links are briefly hidden while the script prepares them. If the scrip
 
 == Changelog ==
 
+= 2.2.1 =
+* Fixed: page exclusions set with `rel="jsl-exclude:/"` or with the `jsl-exclude()` class on the link itself were ignored on the server, so the link stayed obfuscated on excluded pages (bug present since 2.0.0).
+* Fixed: on an excluded page, the `[jslink]` shortcode now outputs a real link that search engines can see.
+
 = 2.2.0 =
 * Redesigned settings page, easier for beginners: a short guide to obfuscating a link (editor, menus, shortcode), a simple choice between keeping the theme style and customizing it, one tab per site area, and a live preview of normal and hover styles.
 * Bold, italic and underline are now toggle buttons; the color picker opens over the page.
@@ -152,6 +156,9 @@ Obfuscated links are briefly hidden while the script prepares them. If the scrip
 ---
 
 == Upgrade Notice ==
+
+= 2.2.1 =
+Fixes page exclusions set with the rel attribute or a class on the link: excluded pages now show a real link again.
 
 = 2.2.0 =
 A clearer settings page with a live preview. Your settings are kept.

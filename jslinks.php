@@ -5,7 +5,7 @@
  * Description:       Hide selected links from crawlers while keeping them clickable. Lightweight and SEO-safe.
  * Author:            Pierre Ribeaucourt
  * Author URI:        https://ribeaucourt.fr
- * Version:           2.2.0
+ * Version:           2.2.1
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Text Domain:       js-links
@@ -15,7 +15,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'JSLINKS_VERSION', '2.2.0' );
+define( 'JSLINKS_VERSION', '2.2.1' );
 
 /*--------------------------------------------------------------
 # Helpers
@@ -106,6 +106,14 @@ function jl_extract_exclude_from_class( $class_str ) {
 	return '';
 }
 
+/** « jsl-exclude:/, /contact » dans l'attribut rel (même syntaxe que le script front). */
+function jl_extract_exclude_from_rel( $rel ) {
+	if ( is_string( $rel ) && preg_match( '/jsl-exclude\s*:\s*([^;]+)/i', $rel, $m ) ) {
+		return trim( $m[1] );
+	}
+	return '';
+}
+
 function jl_has_auto_class( $class_str ) {
 	return is_string( $class_str ) && preg_match( '/(?:^|\s)jslink-auto(?:\s|$)/', $class_str );
 }
@@ -129,6 +137,16 @@ function jl_shortcode_span( $atts, $content = null ) {
 
 	$allowed_targets = array( '_blank', '_self', '_parent', '_top' );
 	$target          = in_array( $atts['target'], $allowed_targets, true ) ? $atts['target'] : jl_target_auto( $url );
+
+	// Page exclue : un vrai lien, visible des moteurs (le JS ne le rétablirait que pour les visiteurs).
+	if ( jl_is_excluded( $atts['exclude'] ) ) {
+		return sprintf(
+			'<a href="%1$s"%2$s>%3$s</a>',
+			esc_url( $url ),
+			'_blank' === $target ? ' target="_blank" rel="noopener noreferrer"' : '',
+			do_shortcode( $content )
+		);
+	}
 
 	$exclude_attr = '';
 	if ( ! empty( $atts['exclude'] ) ) {
@@ -195,8 +213,19 @@ function jl_replace_anchor_with_span( $html ) {
 			continue;
 		}
 
+		// Même ordre que le script front (getExcludeList) : data-jl-exclude, rel « jsl-exclude: »,
+		// classe « jsl-exclude() » du lien, puis celle du <li> parent.
 		$exclude = $p->get_attribute( 'data-jl-exclude' );
-		$exclude = is_string( $exclude ) && $exclude !== '' ? $exclude : ( $from_li ? $from_li['liste'] : '' );
+		$exclude = is_string( $exclude ) ? trim( $exclude ) : '';
+		if ( '' === $exclude ) {
+			$exclude = jl_extract_exclude_from_rel( $p->get_attribute( 'rel' ) );
+		}
+		if ( '' === $exclude ) {
+			$exclude = jl_extract_exclude_from_class( $p->get_attribute( 'class' ) );
+		}
+		if ( '' === $exclude && $from_li ) {
+			$exclude = $from_li['liste'];
+		}
 		if ( jl_is_excluded( $exclude ) ) {
 			continue;
 		}
